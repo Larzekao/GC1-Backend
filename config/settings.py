@@ -25,17 +25,25 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 # SECURITY WARNING: keep the secret key used in production secret!
 # SECURITY WARNING: don't run with debug turned on in production!
 
-SECRET_KEY = config('SECRET_KEY', default='django-insecure-quick-key-for-university-project-12345')
-DEBUG = config('DEBUG', default=True, cast=bool)
+SECRET_KEY = config('DJANGO_SECRET_KEY', default='django-insecure-quick-key-for-university-project-12345')
+DEBUG = config('DJANGO_DEBUG', default=True, cast=bool)
 
-ALLOWED_HOSTS = [
+allowed_hosts_env = config('DJANGO_ALLOWED_HOSTS', default='', cast=str)
+allowed_hosts_list = [host.strip() for host in allowed_hosts_env.split(',') if host.strip()]
+
+default_allowed_hosts = [
     'localhost',
     '127.0.0.1',
     '.railway.app',
     '.up.railway.app',
-    config('RAILWAY_PUBLIC_DOMAIN', default=''),
-    '*',  # Simple para proyecto universitario
 ]
+
+railway_domain = config('RAILWAY_PUBLIC_DOMAIN', default='')
+if railway_domain:
+    default_allowed_hosts.append(railway_domain)
+
+# Allow env override while keeping permissive defaults for this project
+ALLOWED_HOSTS = list(dict.fromkeys([*allowed_hosts_list, *default_allowed_hosts, '*']))  # Simple para proyecto universitario
 
 
 INSTALLED_APPS = [
@@ -55,7 +63,7 @@ INSTALLED_APPS = [
     'apps.cuentas',
     'apps.residentes',
     'apps.personal',
-    'apps.areas',  # <-- añadir
+    'apps.areas',  # <-- anadir
 ]
 
 AUTH_USER_MODEL = 'cuentas.Usuario'
@@ -92,7 +100,7 @@ MIDDLEWARE = [
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
 ]
 
-# Opcional: configuración simplejwt (claims extra)
+# Opcional: configuracion simplejwt (claims extra)
 SIMPLE_JWT = {
     'ACCESS_TOKEN_LIFETIME': timedelta(days=7),  # Longer for development
     'REFRESH_TOKEN_LIFETIME': timedelta(days=30),
@@ -125,15 +133,13 @@ WSGI_APPLICATION = 'config.wsgi.application'
 
 DATABASES = {
     'default': {
-        'ENGINE': 'django.db.backends.postgresql',
-        'NAME': config('DB_NAME', default='condominium'),
-        'USER': config('DB_USER', default='neondb_owner'),
-        'PASSWORD': config('DB_PASSWORD', default='npg_mHw6RfOljBy9'),
-        'HOST': config('DB_HOST', default='ep-curly-poetry-adcflm7j-pooler.c-2.us-east-1.aws.neon.tech'),
+        'ENGINE': config('DB_ENGINE', default='django.db.backends.postgresql'),
+        'NAME': config('DB_NAME', default='condominio'),
+        'USER': config('DB_USER', default='postgres'),
+        'PASSWORD': config('DB_PASSWORD', default='postgres'),
+        'HOST': config('DB_HOST', default='localhost'),
         'PORT': config('DB_PORT', default=5432, cast=int),
-        'OPTIONS': {
-            'sslmode': 'require',
-        },
+        'OPTIONS': {k: v for k, v in {'sslmode': config('DB_SSLMODE', default='')}.items() if v},
         'CONN_MAX_AGE': 60,  # Connection pooling
     }
 }
